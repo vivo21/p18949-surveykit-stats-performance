@@ -156,14 +156,22 @@ export function csvAnswer(cells: unknown[][]): string {
 }
 
 // ---------- 执行计划工具 ----------
+// pg 默认对象行模式：EXPLAIN (FORMAT JSON) 返回单行，单元格在 "QUERY PLAN" 键下，
+// pg 的 json 解析器已把单元格解析为数组 [{ Plan: {...} }]。取第一个元素的 Plan。
+function planFromExplainRow(row: any): any {
+  const cell = row["QUERY PLAN"] ?? row[0];
+  const arr = Array.isArray(cell) ? cell : JSON.parse(String(cell));
+  return arr[0].Plan;
+}
+
 export async function explain(client: pg.Client, text: string, values: unknown[]): Promise<any> {
   const r = await client.query(`EXPLAIN (FORMAT JSON) ${text}`, values as any[]);
-  return r.rows[0][0].Plan;
+  return planFromExplainRow(r.rows[0]);
 }
 
 export async function explainAnalyze(client: pg.Client, text: string, values: unknown[]): Promise<any> {
   const r = await client.query(`EXPLAIN (FORMAT JSON, ANALYZE) ${text}`, values as any[]);
-  return r.rows[0][0].Plan;
+  return planFromExplainRow(r.rows[0]);
 }
 
 export function walkPlan(node: any, fn: (n: any) => void): void {

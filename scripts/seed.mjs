@@ -225,6 +225,11 @@ async function main() {
   }
   if (rest > 0) await genSurvey(300, rest); // 尾差并入末卷（不会发生：299|100000? 由校验兜底）
 
+  // 灌数后立即 ANALYZE：判分在用例里对「被测实现真实发出的语句」做 EXPLAIN，
+  // 若统计信息为空（刚建库），planner 会对 ORDER BY 语句选 Bitmap+Sort，
+  // 索引契约用例会在正确实现上假红。生产里等价于 autovacuum 已完成分析。
+  await c.query("ANALYZE answers");
+
   const chk = await c.query(
     `SELECT (SELECT count(*) FROM answers) a,
             (SELECT count(*) FROM answers WHERE survey_id=1) a1,

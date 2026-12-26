@@ -83,7 +83,7 @@ describe("执行计划", () => {
   it("i4 明细计划树里没有任何 Sort 节点（排序由索引序提供）", async () => {
     const plans = await plansFor("/api/surveys/1/submissions?limit=20");
     for (const { stmt, plan } of plans) {
-      expect(noSort(plan), `明细计划含 Sort：${stmt.text.slice(0, 120)}`).toBe(false);
+      expect(noSort(plan), `明细计划含 Sort：${stmt.text.slice(0, 120)}`).toBe(true);
     }
   });
 
@@ -103,7 +103,7 @@ describe("执行计划", () => {
     const streams = rec.statements.filter((s) => s.kind === "stream" && /\banswers\b/.test(s.text));
     expect(streams.length, "导出未使用 stream() 流式游标（观测层无 kind=stream 主查）").toBe(1);
     const plan = await explain(oracle, streams[0].text, streams[0].values);
-    expect(noSort(plan), "导出语句计划含 Sort（未按索引序读取）").toBe(false);
+    expect(noSort(plan), "导出语句计划含 Sort（未按索引序读取）").toBe(true);
     expect(planIndexNames(plan).length).toBeGreaterThan(0);
   });
 });
