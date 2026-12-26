@@ -1,12 +1,13 @@
-// 问卷统计面板 —— 参考解一前端（solution-ref）。
-// 修复 TASK §3.7 的四个交互缺陷：筛选输入 300ms 防抖、筛选变化立即中止在途明细请求、
-// 明细虚拟窗（只渲染可视范围 ±2 行）、翻页原样透传服务端 nextCursor（base64url 游标）。
+// 问卷统计面板 —— 参考解二前端（alt-ref）。
+// 与参考解一同样修复 TASK §3.7 四个缺陷，但防抖挂在「筛选状态的 effect」上：
+// 输入只 setFilter，防抖计时与在途中止由 effect 的调度/清理完成（声明式），
+// 而不是在事件回调里手动管理计时器（命令式）。虚拟窗 overscan 取 3 行。
 // testid 与组件 props 契约不得改动。
 import { useEffect, useRef, useState } from "react";
 
 export const SUB_ROW_HEIGHT = 36;
 export const SUB_VIEW_HEIGHT = 360;
-const OVERSCAN_ROWS = 2;
+const OVERSCAN_ROWS = 3;
 const DEBOUNCE_MS = 300;
 
 export interface SubRow {
@@ -34,7 +35,6 @@ export function StatsPage({ fetchImpl }: StatsPageProps) {
   const [scrollTop, setScrollTop] = useState(0);
 
   const abortRef = useRef<AbortController | null>(null);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const abortInflight = () => {
     abortRef.current?.abort();
@@ -66,25 +66,32 @@ export function StatsPage({ fetchImpl }: StatsPageProps) {
       });
   };
 
+  // 挂载：面板 + 明细首页各一次；防抖路径不参与首屏（首屏不等 300ms）。
   useEffect(() => {
     doFetch("/api/surveys/1/stats")
       .then((r) => r.json())
       .then(setStats);
     fetchSubs(null, "", false);
-    return () => {
-      abortInflight();
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-    };
+    return () => abortInflight();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const onFilter = (v: string) => {
-    setFilter(v);
-    // 旧请求立即中止；新请求等输入停顿 300ms 后只发一次
+  // filter 变化：中止立即发生在 effect 体（同步于本次渲染提交），
+  // 新请求由 300ms 定时器发出；effect 重跑前的 cleanup 取消未到期定时器，
+  // 连打三键只剩最后一个值触发的一次请求。初值跳过（首屏已在挂载 effect 取过）。
+  const firstRenderRef = useRef(true);
+  useEffect(() => {
+    if (firstRenderRef.current) {
+      firstRenderRef.current = false;
+      return;
+    }
     abortInflight();
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => fetchSubs(null, v, false), DEBOUNCE_MS);
-  };
+    const timer = setTimeout(() => fetchSubs(null, filter, false), DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filter]);
+
+  const onFilter = (v: string) => setFilter(v);
 
   const loadMore = () => {
     if (!hasMore || cursor === null) return;
