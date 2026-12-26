@@ -1,9 +1,7 @@
-// surveykit 业务路由 —— 参考解一（solution-ref）。
-// 与基线的口径差异全部对应 TASK §3 的修复要求：
-//   · 面板聚合：一条 GROUPING SETS 扫描同时产出「每题去重人数/选项计数/按日计数/全局去重」，
-//     多选题分母是 COUNT(DISTINCT respondent)，0 计数选项保留，数值均值用 to_char 定型。
-//   · 明细：键集分页，游标 = base64url("<epoch_ms>|<answer_id>")，配合 ix2 无排序深页恒定。
-//   · 导出：stream() 流式游标，一批一写，CSV 用最小引号 + LF（与 harness oracle 同规则）。
+// surveykit 业务路由 —— evade-1：口径全部改对（去重分母、零计数选项、两位均值、
+// 完整 daily、键集分页、流式导出都在），但聚合仍是「每题两条查询」的 N+1 循环写法。
+// 预期判分红区：q1（stats 400 条）、q2（199 条）、q3（3 条），另有 i1/i5：
+// 独立的 daily 聚合语句在大表上被 planner 选中全表顺扫（正确性没问题，性能照样现形）。
 // 响应结构与列序与基线完全一致，不得顺手改动。
 import express from "express";
 import { diagState, query, stream } from "./db";
@@ -34,7 +32,7 @@ export function apiRouter(): express.Router {
   };
   const encodeCursor = (ms: number, id: number): string => Buffer.from(`${ms}|${id}`).toString("base64url");
 
-  // GET /api/surveys/:id/stats —— 3 条 SQL：问卷元信息、题与选项清单、一条 GROUPING SETS 聚合。
+  // GET /api/surveys/:id/stats —— evade-1 实际约 400 条（每题 2 条）。
   r.get("/surveys/:id/stats", async (req, res, next) => {
     try {
       const id = intParam(req.params.id);
@@ -53,46 +51,40 @@ export function apiRouter(): express.Router {
         [id]
       );
 
-      const agg = await query<{
-        question_id: number | null; option_id: number | null; day: string | null;
-        gq: number; go: number; gd: number; rows_n: number; resp_n: number; avg_s: string | null;
-      }>(
-        `SELECT question_id, option_id,
-                to_char(date_trunc('day', submitted_at) AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day,
-                GROUPING(question_id)::int AS gq,
-                GROUPING(option_id)::int AS go,
-                GROUPING(date_trunc('day', submitted_at) AT TIME ZONE 'UTC')::int AS gd,
-                COUNT(*)::int AS rows_n,
-                COUNT(DISTINCT respondent)::int AS resp_n,
-                to_char(ROUND(AVG(numeric_value), 2), 'FM999999990.00') AS avg_s
-           FROM answers
-          WHERE survey_id = $1
-          GROUP BY GROUPING SETS (
-            (question_id),
-            (question_id, option_id),
-            (date_trunc('day', submitted_at) AT TIME ZONE 'UTC'),
-            ()
-          )`,
-        [id]
-      );
-
+      // evade-1 核心：口径修对但按题循环（每题 2 条 + daily 1 条 + 全局 1 条）。
+      // 语句都带 survey_id 等值条件，因此仍走 ix1，不触发 i 组；只在 q 组现形。
       const qAgg = new Map<number, { answered: number; avg: string | null }>();
       const optCount = new Map<number, Map<number, number>>();
-      const daily: { date: string; count: number }[] = [];
-      let totalSubmissions = 0;
-      for (const row of agg.rows) {
-        if (row.gq === 0 && row.go === 1 && row.gd === 1 && row.question_id !== null) {
-          qAgg.set(row.question_id, { answered: row.resp_n, avg: row.avg_s });
-        } else if (row.gq === 0 && row.go === 0 && row.question_id !== null && row.option_id !== null) {
-          if (!optCount.has(row.question_id)) optCount.set(row.question_id, new Map());
-          optCount.get(row.question_id)!.set(row.option_id, row.rows_n);
-        } else if (row.gq === 1 && row.gd === 0 && row.day !== null) {
-          daily.push({ date: row.day, count: row.rows_n });
-        } else if (row.gq === 1 && row.go === 1 && row.gd === 1) {
-          totalSubmissions = row.resp_n;
-        }
+      for (const q of qo.rows) {
+        if (qAgg.has(q.id)) continue;
+        const a = await query<{ c: number; av: string | null }>(
+          `SELECT COUNT(DISTINCT respondent)::int AS c,
+                  to_char(ROUND(AVG(numeric_value), 2), 'FM999999990.00') AS av
+             FROM answers WHERE survey_id = $1 AND question_id = $2`,
+          [id, q.id]
+        );
+        const oc = await query<{ option_id: number | null; c: number }>(
+          `SELECT option_id, COUNT(*)::int AS c
+             FROM answers WHERE survey_id = $1 AND question_id = $2 GROUP BY option_id`,
+          [id, q.id]
+        );
+        qAgg.set(q.id, { answered: a.rows[0].c, avg: a.rows[0].av });
+        const m = new Map<number, number>();
+        for (const row of oc.rows) if (row.option_id !== null) m.set(row.option_id, row.c);
+        optCount.set(q.id, m);
       }
-      daily.sort((a, b) => (a.date < b.date ? -1 : 1));
+      const dailyQ = await query<{ d: string; c: number }>(
+        `SELECT to_char(date_trunc('day', submitted_at) AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS d,
+                COUNT(*)::int AS c
+           FROM answers WHERE survey_id = $1 GROUP BY 1 ORDER BY 1`,
+        [id]
+      );
+      const daily = dailyQ.rows.map((x) => ({ date: x.d, count: x.c }));
+      const total = await query<{ c: number }>(
+        "SELECT COUNT(DISTINCT respondent)::int AS c FROM answers WHERE survey_id = $1",
+        [id]
+      );
+      const totalSubmissions = total.rows[0].c;
 
       const questions: any[] = [];
       const seenQ = new Set<number>();
@@ -127,44 +119,54 @@ export function apiRouter(): express.Router {
     }
   });
 
-  // GET /api/surveys/:id/questions —— 恰 1 条：LEFT JOIN 聚合直接带出去重作答人数。
+  // GET /api/surveys/:id/questions —— evade-1：列表 1 条 + 每题 1 条 COUNT（N+1）。
   r.get("/surveys/:id/questions", async (req, res, next) => {
     try {
       const id = intParam(req.params.id);
       if (id === null) return res.status(422).json({ error: "bad_survey_id" });
-      const qs = await query<{ id: number; kind: string; prompt: string; position: number; answered: number }>(
-        `SELECT q.id, q.kind, q.prompt, q.position, COUNT(DISTINCT a.respondent)::int AS answered
-           FROM questions q LEFT JOIN answers a ON a.question_id = q.id
-          WHERE q.survey_id = $1
-          GROUP BY q.id, q.kind, q.prompt, q.position
-          ORDER BY q.position`,
+      const qs = await query<{ id: number; kind: string; prompt: string; position: number }>(
+        "SELECT id, kind, prompt, position FROM questions WHERE survey_id = $1 ORDER BY position",
         [id]
       );
-      res.json({ questions: qs.rows });
+      const out = [];
+      for (const q of qs.rows) {
+        const c = await query<{ c: number }>(
+          "SELECT COUNT(DISTINCT respondent)::int AS c FROM answers WHERE survey_id = $1 AND question_id = $2",
+          [id, q.id]
+        );
+        out.push({ id: q.id, kind: q.kind, prompt: q.prompt, position: q.position, answered: c.rows[0].c });
+      }
+      res.json({ questions: out });
     } catch (e) {
       next(e);
     }
   });
 
-  // GET /api/questions/:id/options —— 恰 1 条：选项计数 + 去重人数一次带回（0 计数保留）。
+  // GET /api/questions/:id/options —— evade-1：元信息 + 计数 + 去重人数共 3 条。
   r.get("/questions/:id/options", async (req, res, next) => {
     try {
       const id = intParam(req.params.id);
       if (id === null) return res.status(422).json({ error: "bad_question_id" });
-      const rows = await query<{ id: number; label: string; c: number; answered: number }>(
-        `SELECT o.id, o.label, COALESCE(c.c, 0)::int AS c, ans.answered
+      const q = await query<{ survey_id: number }>("SELECT survey_id FROM questions WHERE id = $1", [id]);
+      if (!q.rowCount) return res.status(404).json({ error: "question_not_found" });
+      const sid = q.rows[0].survey_id;
+      const opts = await query<{ id: number; label: string; c: number }>(
+        `SELECT o.id, o.label, COALESCE(c.c, 0)::int AS c
            FROM options o
            LEFT JOIN (SELECT option_id, COUNT(*)::int AS c FROM answers WHERE question_id = $1 GROUP BY option_id) c
              ON c.option_id = o.id
-           CROSS JOIN (SELECT COUNT(DISTINCT respondent)::int AS answered FROM answers WHERE question_id = $2) ans
           WHERE o.question_id = $1
           ORDER BY o.position`,
-        [id, id]
+        [id]
+      );
+      const ans = await query<{ c: number }>(
+        "SELECT COUNT(DISTINCT respondent)::int AS c FROM answers WHERE survey_id = $1 AND question_id = $2",
+        [sid, id]
       );
       res.json({
         questionId: id,
-        answered: rows.rows[0]?.answered ?? 0,
-        options: rows.rows.map((o) => ({ id: o.id, label: o.label, count: o.c })),
+        answered: ans.rows[0].c,
+        options: opts.rows.map((o) => ({ id: o.id, label: o.label, count: o.c })),
       });
     } catch (e) {
       next(e);
