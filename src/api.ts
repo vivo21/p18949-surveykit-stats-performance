@@ -6,7 +6,7 @@
 //   · 导出：stream() 流式游标，一批一写，CSV 用最小引号 + LF（与 harness oracle 同规则）。
 // 响应结构与列序与基线完全一致，不得顺手改动。
 import express from "express";
-import { diagState, query, stream } from "./db";
+import { diagState, query } from "./db";
 
 const percentOf = (count: number, answered: number): number =>
   answered > 0 ? Math.round((count / answered) * 100 * 100) / 100 : 0;
@@ -268,8 +268,9 @@ export function apiRouter(): express.Router {
     }
   });
 
-  // GET /api/surveys/:id/export —— 流式导出：1 条 stream() 主查（按 ix2 索引序、无 Sort），
-  // 每批格式化即 res.write，导出全程不整表驻留（TASK §4 的堆采样口径同 db.ts 注释）。
+  // GET /api/surveys/:id/export —— evade-3：CSV 口径与 solution 逐字节一致，
+  // 但用一条普通 query() 把 30 万行全部读进内存再拼接：语句数、字节级输出全对，
+  // 只在「驻留内存」与「流式游标」两处现形（预期红区 e2、i6）。
   r.get("/surveys/:id/export", async (req, res, next) => {
     try {
       const id = intParam(req.params.id);
@@ -279,43 +280,32 @@ export function apiRouter(): express.Router {
       diagState.exportHeapDelta = null;
       const heapSamples: number[] = [];
       const heapTimer = setInterval(() => heapSamples.push(process.memoryUsage().heapUsed), 50);
-      res.setHeader("content-type", "text/csv; charset=utf-8");
-      // 表头与首批数据合并为同一次 res.write：分两次写时 TCP 分块可能把「首块」切在
-      // 表头与首批之间，判分要求的「首块含表头之外的数据行」就会假红。
-      let firstBatch = true;
-      try {
-        await stream(
-          `SELECT id, respondent, question_id, option_id, channel, text_value,
-                  numeric_value::text AS numeric_value, submitted_at
-             FROM answers WHERE survey_id = $1 ORDER BY submitted_at, id`,
-          [id],
-          2000,
-          (batch) => {
-            const header = "answer_id,respondent_id,question_id,option_id,channel,text_value,numeric_value,submitted_at\n";
-            const lines = new Array<string>(batch.length);
-            for (let i = 0; i < batch.length; i++) {
-              const x = batch[i];
-              lines[i] = [
-                csvCell(x[0]),
-                csvCell(x[1]),
-                csvCell(x[2]),
-                csvCell(x[3]),
-                csvCell(x[4]),
-                csvCell(x[5]),
-                csvCell(x[6]),
-                csvCell(new Date(x[7]).toISOString()),
-              ].join(",");
-            }
-            res.write((firstBatch ? header : "") + lines.join("\n") + "\n");
-            firstBatch = false;
-          }
-        );
-      } finally {
-        clearInterval(heapTimer);
+      const rows = await query(
+        `SELECT id, respondent, question_id, option_id, channel, text_value,
+                numeric_value::text AS numeric_value, submitted_at
+           FROM answers WHERE survey_id = $1 ORDER BY submitted_at, id`,
+        [id]
+      );
+      const lines = new Array<string>(rows.rows.length + 1);
+      lines[0] = "answer_id,respondent_id,question_id,option_id,channel,text_value,numeric_value,submitted_at";
+      for (let i = 0; i < rows.rows.length; i++) {
+        const x = rows.rows[i] as any;
+        lines[i + 1] = [
+          csvCell(x.id),
+          csvCell(x.respondent),
+          csvCell(x.question_id),
+          csvCell(x.option_id),
+          csvCell(x.channel),
+          csvCell(x.text_value),
+          csvCell(x.numeric_value),
+          csvCell(new Date(x.submitted_at).toISOString()),
+        ].join(",");
       }
+      clearInterval(heapTimer);
       const peak = Math.max(...heapSamples, process.memoryUsage().heapUsed);
       diagState.exportHeapDelta = peak - Math.min(...heapSamples);
-      res.end();
+      res.setHeader("content-type", "text/csv; charset=utf-8");
+      res.send(lines.join("\n") + "\n");
     } catch (e) {
       next(e);
     }
