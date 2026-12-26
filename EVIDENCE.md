@@ -83,6 +83,21 @@ f3 每键发请求(4 vs 1) / f4 无 AbortController / f5 DOM 50 行
 判分器每轮 `DROP DATABASE` 重建：防上一分支索引残留让未建索引实现误过 i 组
 （evade-2 正是靠这条才只红 i2/i3 而非全绿假过）。
 
+三个分支自有文件的 blob 哈希（git，六分支交叉）：
+
+| 分支 | src/api.ts | web/src/StatsPage.tsx | migrations/002 |
+| --- | --- | --- | --- |
+| main | b5e02f750089 | 72e7313b0de1 | a51fd9b7ec1b |
+| solution-ref | 2a70105e46fe | a8bfc43329c2 | 0a6a752b5f72 |
+| alt-ref | 85f8111db2e6 | 94e690dc9805 | 0a6a752b5f72 |
+| evade-1 | 89da25c8ac63 | a8bfc43329c2 | 0a6a752b5f72 |
+| evade-2 | 2a70105e46fe | a8bfc43329c2 | 311d8b650bb5 |
+| evade-3 | eaacd401a8a8 | a8bfc43329c2 | 0a6a752b5f72 |
+
+读法：evade-2 的 api.ts 与 solution-ref **同一 blob**（只坏在迁移/索引形状）；
+evade-1/2/3 的前端与 solution-ref 同一 blob（规避只在后端单点）——
+每枚规避样本恰好只动一个维度，红区才可归因。
+
 ## 5. 同机实测参考（非判分口径；`evidence/runtime/bench.mjs` 可重跑）
 
 空库重建→起服→掐表（`raw/bench_three_branches.txt`）：
@@ -117,13 +132,13 @@ f3 每键发请求(4 vs 1) / f4 无 AbortController / f5 DOM 50 行
 ## 8. 分支头（写稿时刻；最终以 `git branch -v` 为准）
 
 ```
-main         7124cb3
-solution-ref d4c2afe
-alt-ref      67502ba
-evade-1      ac068ec
-evade-2      59dbef6
-evade-3      ea2ab82
+main         35fad24   solution-ref f65d924   alt-ref 50c0d25
+evade-1      b036c39   evade-2    e15f9e1    evade-3 8c2dfbb
 ```
+
+（docs+patches+evidence 提交后、MANIFEST 提交前；文档提交在每个分支之上各加一枚，
+内容相同。代码分支头：main 7124cb3 / solution d4c2afe / alt 67502ba /
+evade-1 ac068ec / evade-2 59dbef6 / evade-3 ea2ab82。）
 
 ## 9. 已知噪音与如实说明
 
