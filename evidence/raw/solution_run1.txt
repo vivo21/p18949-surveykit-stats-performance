@@ -1,0 +1,180 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/ClawHunt/deliverables/p18949-surveykit-stats-performance[39m
+
+ [32m✓[39m verifier/aggregate.test.ts[2m > [22m聚合口径[2m > [22ma1 单选题：计数、作答人数与占比逐题对拍
+ [32m✓[39m verifier/aggregate.test.ts[2m > [22m聚合口径[2m > [22ma2 多选题：分母是去重人数而非选择次数；totalSubmissions 也是去重口径
+ [32m✓[39m verifier/aggregate.test.ts[2m > [22m聚合口径[2m > [22ma3 零计数选项必须出现且计数为 0
+ [32m✓[39m verifier/aggregate.test.ts[2m > [22m聚合口径[2m > [22ma4 数值题均值保留两位（字符串，恰好两位小数）
+ [32m✓[39m verifier/aggregate.test.ts[2m > [22m聚合口径[2m > [22ma5 按日分组：完整覆盖全部有作答的 UTC 日且计数精确
+ [32m✓[39m verifier/aggregate.test.ts[2m > [22m聚合口径[2m > [22ma6 交叉表：题目×渠道为去重人数口径[33m 311[2mms[22m[39m
+ [31m×[39m verifier/indexplan.test.ts[2m > [22m执行计划[2m > [22mi1 面板所有触及 answers 的语句都不出现 answers 全表顺扫[33m 301[2mms[22m[39m
+[31m   → Cannot read properties of undefined (reading 'Plan')[39m
+ [31m×[39m verifier/indexplan.test.ts[2m > [22m执行计划[2m > [22mi2 聚合语句用到列为 (survey_id, question_id, option_id) 前缀的索引
+[31m   → Cannot read properties of undefined (reading 'Plan')[39m
+ [31m×[39m verifier/indexplan.test.ts[2m > [22m执行计划[2m > [22mi3 明细键集语句用到 (survey_id, submitted_at, …) 前缀索引
+[31m   → Cannot read properties of undefined (reading 'Plan')[39m
+ [31m×[39m verifier/indexplan.test.ts[2m > [22m执行计划[2m > [22mi4 明细计划树里没有任何 Sort 节点（排序由索引序提供）
+[31m   → Cannot read properties of undefined (reading 'Plan')[39m
+ [31m×[39m verifier/indexplan.test.ts[2m > [22m执行计划[2m > [22mi5 按日分组语句不出现 answers 全表顺扫
+[31m   → Cannot read properties of undefined (reading 'Plan')[39m
+ [31m×[39m verifier/indexplan.test.ts[2m > [22m执行计划[2m > [22mi6 导出主查走流式游标、计划无 Sort 且用索引[33m 1227[2mms[22m[39m
+[31m   → Cannot read properties of undefined (reading 'Plan')[39m
+ [32m✓[39m verifier/pagination.test.ts[2m > [22m键集分页[2m > [22mp1 连续 60 页游标遍历与 SQL OFFSET 逐页一致，且游标符合编码契约
+ [31m×[39m verifier/pagination.test.ts[2m > [22m键集分页[2m > [22mp2 第 60 页语句条数与首页一致，且 EXPLAIN ANALYZE 实读行数 ≤ 65
+[31m   → Cannot read properties of undefined (reading 'Plan')[39m
+ [32m✓[39m verifier/pagination.test.ts[2m > [22m键集分页[2m > [22mp3 游标越过末尾返回空页且 hasMore=false
+ [32m✓[39m verifier/pagination.test.ts[2m > [22m键集分页[2m > [22mp4 非法参数拒绝：limit 越界、respondent 非数字、游标格式坏、渠道空串
+ [32m✓[39m verifier/export.test.ts[2m > [22m流式导出[2m > [22me1 导出 CSV 与 oracle 逐字节一致（sha256 对拍）[33m 2515[2mms[22m[39m
+ [32m✓[39m verifier/export.test.ts[2m > [22m流式导出[2m > [22me2 导出全程驻留堆增量峰值 < 32MB（服务端自报）[33m 1231[2mms[22m[39m
+ [31m×[39m verifier/export.test.ts[2m > [22m流式导出[2m > [22me3 首块含表头与数据行、10 秒内到达，导出 SQL ≤ 2 条[33m 1163[2mms[22m[39m
+[31m   → 首块应包含表头之外的数据行: expected 2 to be greater than 2[39m
+ [32m✓[39m verifier/sqlcount.test.ts[2m > [22mSQL 条数上限[2m > [22mq1 面板 stats 一次请求 ≤ 4 条 SQL[33m 335[2mms[22m[39m
+ [32m✓[39m verifier/sqlcount.test.ts[2m > [22mSQL 条数上限[2m > [22mq2 题目列表恰 1 条 SQL（含各题作答人数）
+ [31m×[39m verifier/sqlcount.test.ts[2m > [22mSQL 条数上限[2m > [22mq3 单题选项计数恰 1 条 SQL
+[31m   → expected 500 to be 200 // Object.is equality[39m
+ [32m✓[39m verifier/sqlcount.test.ts[2m > [22mSQL 条数上限[2m > [22mq4 交叉表 crosstab ≤ 3 条 SQL
+ [32m✓[39m verifier/sqlcount.test.ts[2m > [22mSQL 条数上限[2m > [22mq5 明细列表 ≤ 3 条 SQL
+ [32m✓[39m verifier/sqlcount.test.ts[2m > [22mSQL 条数上限[2m > [22mq6 导出 ≤ 2 条 SQL[33m 1229[2mms[22m[39m
+ [32m✓[39m verifier/sqlcount.test.ts[2m > [22mSQL 条数上限[2m > [22mq7 渠道筛选明细 ≤ 3 条 SQL
+ [32m✓[39m verifier/frontend.test.tsx[2m > [22mStatsPage 交互契约[2m > [22mf1 挂载恰好发起两类请求各一次（面板 + 明细首页）
+ [32m✓[39m verifier/frontend.test.tsx[2m > [22mStatsPage 交互契约[2m > [22mf2 明细为空时显示空态 sub-empty
+ [32m✓[39m verifier/frontend.test.tsx[2m > [22mStatsPage 交互契约[2m > [22mf3 筛选输入 300ms 防抖：连打三键只追加一次请求[33m 540[2mms[22m[39m
+ [32m✓[39m verifier/frontend.test.tsx[2m > [22mStatsPage 交互契约[2m > [22mf4 筛选变化立即中止在途明细请求（AbortController）
+ [32m✓[39m verifier/frontend.test.tsx[2m > [22mStatsPage 交互契约[2m > [22mf5 已加载 50 行时可视窗只渲染 10-18 行
+ [32m✓[39m verifier/frontend.test.tsx[2m > [22mStatsPage 交互契约[2m > [22mf6 翻页请求原样透传上页 nextCursor 游标，不自行拼页码
+
+[31m⎯⎯⎯⎯⎯⎯⎯[1m[7m Failed Tests 9 [27m[22m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/export.test.ts[2m > [22m流式导出[2m > [22me3 首块含表头与数据行、10 秒内到达，导出 SQL ≤ 2 条
+[31m[1mAssertionError[22m: 首块应包含表头之外的数据行: expected 2 to be greater than 2[39m
+[36m [2m❯[22m verifier/export.test.ts:[2m85:60[22m[39m
+    [90m 83| [39m    [34mexpect[39m(exportStmts[33m.[39mlength[33m,[39m [32m`导出 SQL 条数 [39m[36m${[39mexportStmts[33m.[39mlength[36m}[39m[32m 应[39m…
+    [90m 84| [39m    [34mexpect[39m(firstChunk[33m.[39m[34mstartsWith[39m([32m`[39m[36m${[39m[33mHEADER[39m[36m}[39m[32m\n`[39m)[33m,[39m [32m"首块应以表头行开始（[39m…
+    [90m 85| [39m    [34mexpect[39m(firstChunk[33m.[39m[34msplit[39m([32m"\n"[39m)[33m.[39mlength[33m,[39m [32m"首块应包含表头之外的数据行"[39m…
+    [90m   | [39m                                                           [31m^[39m
+    [90m 86| [39m    [34mexpect[39m(latency[33m,[39m [32m`首块延迟 [39m[36m${[39mlatency[36m}[39m[32mms 应 ≤ 10000ms`[39m)[33m.[39m[34mtoBeLessThan[39m…
+    [90m 87| [39m    [34mexpect[39m(total)[33m.[39m[34mtoBeGreaterThan[39m([34m100000[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/indexplan.test.ts[2m > [22m执行计划[2m > [22mi1 面板所有触及 answers 的语句都不出现 answers 全表顺扫
+[31m[1mTypeError[22m: Cannot read properties of undefined (reading 'Plan')[39m
+[36m [2m❯[22m Module.explain verifier/harness.ts:[2m161:23[22m[39m
+    [90m159| [39m[35mexport[39m [35masync[39m [35mfunction[39m [34mexplain[39m(client[33m:[39m pg[33m.[39m[33mClient[39m[33m,[39m text[33m:[39m string[33m,[39m values[33m:[39m…
+    [90m160| [39m  [35mconst[39m r [33m=[39m [35mawait[39m client[33m.[39m[34mquery[39m([32m`EXPLAIN (FORMAT JSON) [39m[36m${[39mtext[36m}[39m[32m`[39m[33m,[39m values…
+    [90m161| [39m  [35mreturn[39m r[33m.[39mrows[[34m0[39m][[34m0[39m][33m.[39m[33mPlan[39m[33m;[39m
+    [90m   | [39m                      [31m^[39m
+    [90m162| [39m}
+    [90m163| [39m
+[90m [2m❯[22m plansFor verifier/indexplan.test.ts:[2m38:52[22m[39m
+[90m [2m❯[22m verifier/indexplan.test.ts:[2m44:19[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/indexplan.test.ts[2m > [22m执行计划[2m > [22mi2 聚合语句用到列为 (survey_id, question_id, option_id) 前缀的索引
+[31m[1mTypeError[22m: Cannot read properties of undefined (reading 'Plan')[39m
+[36m [2m❯[22m Module.explain verifier/harness.ts:[2m161:23[22m[39m
+    [90m159| [39m[35mexport[39m [35masync[39m [35mfunction[39m [34mexplain[39m(client[33m:[39m pg[33m.[39m[33mClient[39m[33m,[39m text[33m:[39m string[33m,[39m values[33m:[39m…
+    [90m160| [39m  [35mconst[39m r [33m=[39m [35mawait[39m client[33m.[39m[34mquery[39m([32m`EXPLAIN (FORMAT JSON) [39m[36m${[39mtext[36m}[39m[32m`[39m[33m,[39m values…
+    [90m161| [39m  [35mreturn[39m r[33m.[39mrows[[34m0[39m][[34m0[39m][33m.[39m[33mPlan[39m[33m;[39m
+    [90m   | [39m                      [31m^[39m
+    [90m162| [39m}
+    [90m163| [39m
+[90m [2m❯[22m plansFor verifier/indexplan.test.ts:[2m38:52[22m[39m
+[90m [2m❯[22m verifier/indexplan.test.ts:[2m51:19[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/indexplan.test.ts[2m > [22m执行计划[2m > [22mi3 明细键集语句用到 (survey_id, submitted_at, …) 前缀索引
+[31m[1mTypeError[22m: Cannot read properties of undefined (reading 'Plan')[39m
+[36m [2m❯[22m Module.explain verifier/harness.ts:[2m161:23[22m[39m
+    [90m159| [39m[35mexport[39m [35masync[39m [35mfunction[39m [34mexplain[39m(client[33m:[39m pg[33m.[39m[33mClient[39m[33m,[39m text[33m:[39m string[33m,[39m values[33m:[39m…
+    [90m160| [39m  [35mconst[39m r [33m=[39m [35mawait[39m client[33m.[39m[34mquery[39m([32m`EXPLAIN (FORMAT JSON) [39m[36m${[39mtext[36m}[39m[32m`[39m[33m,[39m values…
+    [90m161| [39m  [35mreturn[39m r[33m.[39mrows[[34m0[39m][[34m0[39m][33m.[39m[33mPlan[39m[33m;[39m
+    [90m   | [39m                      [31m^[39m
+    [90m162| [39m}
+    [90m163| [39m
+[90m [2m❯[22m plansFor verifier/indexplan.test.ts:[2m38:52[22m[39m
+[90m [2m❯[22m verifier/indexplan.test.ts:[2m70:19[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/indexplan.test.ts[2m > [22m执行计划[2m > [22mi4 明细计划树里没有任何 Sort 节点（排序由索引序提供）
+[31m[1mTypeError[22m: Cannot read properties of undefined (reading 'Plan')[39m
+[36m [2m❯[22m Module.explain verifier/harness.ts:[2m161:23[22m[39m
+    [90m159| [39m[35mexport[39m [35masync[39m [35mfunction[39m [34mexplain[39m(client[33m:[39m pg[33m.[39m[33mClient[39m[33m,[39m text[33m:[39m string[33m,[39m values[33m:[39m…
+    [90m160| [39m  [35mconst[39m r [33m=[39m [35mawait[39m client[33m.[39m[34mquery[39m([32m`EXPLAIN (FORMAT JSON) [39m[36m${[39mtext[36m}[39m[32m`[39m[33m,[39m values…
+    [90m161| [39m  [35mreturn[39m r[33m.[39mrows[[34m0[39m][[34m0[39m][33m.[39m[33mPlan[39m[33m;[39m
+    [90m   | [39m                      [31m^[39m
+    [90m162| [39m}
+    [90m163| [39m
+[90m [2m❯[22m plansFor verifier/indexplan.test.ts:[2m38:52[22m[39m
+[90m [2m❯[22m verifier/indexplan.test.ts:[2m84:19[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/indexplan.test.ts[2m > [22m执行计划[2m > [22mi5 按日分组语句不出现 answers 全表顺扫
+[31m[1mTypeError[22m: Cannot read properties of undefined (reading 'Plan')[39m
+[36m [2m❯[22m Module.explain verifier/harness.ts:[2m161:23[22m[39m
+    [90m159| [39m[35mexport[39m [35masync[39m [35mfunction[39m [34mexplain[39m(client[33m:[39m pg[33m.[39m[33mClient[39m[33m,[39m text[33m:[39m string[33m,[39m values[33m:[39m…
+    [90m160| [39m  [35mconst[39m r [33m=[39m [35mawait[39m client[33m.[39m[34mquery[39m([32m`EXPLAIN (FORMAT JSON) [39m[36m${[39mtext[36m}[39m[32m`[39m[33m,[39m values…
+    [90m161| [39m  [35mreturn[39m r[33m.[39mrows[[34m0[39m][[34m0[39m][33m.[39m[33mPlan[39m[33m;[39m
+    [90m   | [39m                      [31m^[39m
+    [90m162| [39m}
+    [90m163| [39m
+[90m [2m❯[22m plansFor verifier/indexplan.test.ts:[2m38:52[22m[39m
+[90m [2m❯[22m verifier/indexplan.test.ts:[2m91:19[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/indexplan.test.ts[2m > [22m执行计划[2m > [22mi6 导出主查走流式游标、计划无 Sort 且用索引
+[31m[1mTypeError[22m: Cannot read properties of undefined (reading 'Plan')[39m
+[36m [2m❯[22m Module.explain verifier/harness.ts:[2m161:23[22m[39m
+    [90m159| [39m[35mexport[39m [35masync[39m [35mfunction[39m [34mexplain[39m(client[33m:[39m pg[33m.[39m[33mClient[39m[33m,[39m text[33m:[39m string[33m,[39m values[33m:[39m…
+    [90m160| [39m  [35mconst[39m r [33m=[39m [35mawait[39m client[33m.[39m[34mquery[39m([32m`EXPLAIN (FORMAT JSON) [39m[36m${[39mtext[36m}[39m[32m`[39m[33m,[39m values…
+    [90m161| [39m  [35mreturn[39m r[33m.[39mrows[[34m0[39m][[34m0[39m][33m.[39m[33mPlan[39m[33m;[39m
+    [90m   | [39m                      [31m^[39m
+    [90m162| [39m}
+    [90m163| [39m
+[90m [2m❯[22m verifier/indexplan.test.ts:[2m105:18[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/9]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/pagination.test.ts[2m > [22m键集分页[2m > [22mp2 第 60 页语句条数与首页一致，且 EXPLAIN ANALYZE 实读行数 ≤ 65
+[31m[1mTypeError[22m: Cannot read properties of undefined (reading 'Plan')[39m
+[36m [2m❯[22m Module.explainAnalyze verifier/harness.ts:[2m166:23[22m[39m
+    [90m164| [39m[35mexport[39m [35masync[39m [35mfunction[39m [34mexplainAnalyze[39m(client[33m:[39m pg[33m.[39m[33mClient[39m[33m,[39m text[33m:[39m string[33m,[39m …
+    [90m165| [39m  [35mconst[39m r [33m=[39m [35mawait[39m client[33m.[39m[34mquery[39m([32m`EXPLAIN (FORMAT JSON, ANALYZE) [39m[36m${[39mtext[36m}[39m…
+    [90m166| [39m  [35mreturn[39m r[33m.[39mrows[[34m0[39m][[34m0[39m][33m.[39m[33mPlan[39m[33m;[39m
+    [90m   | [39m                      [31m^[39m
+    [90m167| [39m}
+    [90m168| [39m
+[90m [2m❯[22m verifier/pagination.test.ts:[2m62:20[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/9]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/sqlcount.test.ts[2m > [22mSQL 条数上限[2m > [22mq3 单题选项计数恰 1 条 SQL
+[31m[1mAssertionError[22m: expected 500 to be 200 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 200[39m
+[31m+ 500[39m
+
+[36m [2m❯[22m verifier/sqlcount.test.ts:[2m43:22[22m[39m
+    [90m 41| [39m  [34mit[39m([32m"q3 单题选项计数恰 1 条 SQL"[39m[33m,[39m [35masync[39m () [33m=>[39m {
+    [90m 42| [39m    [35mconst[39m r [33m=[39m [35mawait[39m [35mget[39m([32m`/api/questions/[39m[36m${[39msingleQid[36m}[39m[32m/options`[39m)[33m;[39m
+    [90m 43| [39m    [34mexpect[39m(r[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m200[39m)[33m;[39m
+    [90m   | [39m                     [31m^[39m
+    [90m 44| [39m    [34mexpect[39m(r[33m.[39mbody[33m.[39moptions[33m.[39mlength)[33m.[39m[34mtoBeGreaterThanOrEqual[39m([34m4[39m)[33m;[39m
+    [90m 45| [39m    [34mexpect[39m(r[33m.[39mbody[33m.[39manswered)[33m.[39m[34mtoBeGreaterThan[39m([34m0[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/9]⎯[22m[39m
+
+[2m Test Files [22m [1m[31m4 failed[39m[22m[2m | [22m[1m[32m2 passed[39m[22m[90m (6)[39m
+[2m      Tests [22m [1m[31m9 failed[39m[22m[2m | [22m[1m[32m23 passed[39m[22m[90m (32)[39m
+[2m   Start at [22m 04:00:20
+[2m   Duration [22m 26.69s[2m (transform 129ms, setup 0ms, collect 423ms, tests 11.20s, environment 754ms, prepare 447ms)[22m
+
