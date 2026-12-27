@@ -1,0 +1,65 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/ClawHunt/deliverables/p18949-probe[39m
+
+ [32m✓[39m verifier/aggregate.test.ts[2m > [22m聚合口径[2m > [22ma1 单选题：计数、作答人数与占比逐题对拍
+ [32m✓[39m verifier/aggregate.test.ts[2m > [22m聚合口径[2m > [22ma2 多选题：分母是去重人数而非选择次数；totalSubmissions 也是去重口径
+ [32m✓[39m verifier/aggregate.test.ts[2m > [22m聚合口径[2m > [22ma3 零计数选项必须出现且计数为 0
+ [32m✓[39m verifier/aggregate.test.ts[2m > [22m聚合口径[2m > [22ma4 数值题均值保留两位（字符串，恰好两位小数）
+ [32m✓[39m verifier/aggregate.test.ts[2m > [22m聚合口径[2m > [22ma5 按日分组：完整覆盖全部有作答的 UTC 日且计数精确
+ [32m✓[39m verifier/aggregate.test.ts[2m > [22m聚合口径[2m > [22ma6 交叉表：题目×渠道为去重人数口径[33m 375[2mms[22m[39m
+ [32m✓[39m verifier/indexplan.test.ts[2m > [22m执行计划[2m > [22mi1 面板所有触及 answers 的语句都不出现 answers 全表顺扫[33m 418[2mms[22m[39m
+ [31m×[39m verifier/indexplan.test.ts[2m > [22m执行计划[2m > [22mi2 聚合语句用到列为 (survey_id, question_id, option_id) 前缀的索引[33m 414[2mms[22m[39m
+[31m   → expected false to be true // Object.is equality[39m
+ [32m✓[39m verifier/indexplan.test.ts[2m > [22m执行计划[2m > [22mi3 明细键集语句用到 (survey_id, submitted_at, …) 前缀索引
+ [32m✓[39m verifier/indexplan.test.ts[2m > [22m执行计划[2m > [22mi4 明细计划树里没有任何 Sort 节点（排序由索引序提供）
+ [32m✓[39m verifier/indexplan.test.ts[2m > [22m执行计划[2m > [22mi5 按日分组语句不出现 answers 全表顺扫[33m 408[2mms[22m[39m
+ [32m✓[39m verifier/indexplan.test.ts[2m > [22m执行计划[2m > [22mi6 导出主查走流式游标、计划无 Sort 且用索引[33m 1195[2mms[22m[39m
+ [32m✓[39m verifier/pagination.test.ts[2m > [22m键集分页[2m > [22mp1 连续 60 页游标遍历与 SQL OFFSET 逐页一致，且游标符合编码契约
+ [32m✓[39m verifier/pagination.test.ts[2m > [22m键集分页[2m > [22mp2 第 60 页语句条数与首页一致，且 EXPLAIN ANALYZE 实读行数 ≤ 65
+ [32m✓[39m verifier/pagination.test.ts[2m > [22m键集分页[2m > [22mp3 游标越过末尾返回空页且 hasMore=false
+ [32m✓[39m verifier/pagination.test.ts[2m > [22m键集分页[2m > [22mp4 非法参数拒绝：limit 越界、respondent 非数字、游标格式坏、渠道空串
+ [32m✓[39m verifier/export.test.ts[2m > [22m流式导出[2m > [22me1 导出 CSV 与 oracle 逐字节一致（sha256 对拍）[33m 2724[2mms[22m[39m
+ [32m✓[39m verifier/export.test.ts[2m > [22m流式导出[2m > [22me2 导出全程驻留堆增量峰值 < 32MB（服务端自报）[33m 1228[2mms[22m[39m
+ [32m✓[39m verifier/export.test.ts[2m > [22m流式导出[2m > [22me3 首块含表头与数据行、10 秒内到达，导出 SQL ≤ 2 条[33m 1236[2mms[22m[39m
+ [32m✓[39m verifier/sqlcount.test.ts[2m > [22mSQL 条数上限[2m > [22mq1 面板 stats 一次请求 ≤ 4 条 SQL[33m 304[2mms[22m[39m
+ [32m✓[39m verifier/sqlcount.test.ts[2m > [22mSQL 条数上限[2m > [22mq2 题目列表恰 1 条 SQL（含各题作答人数）
+ [32m✓[39m verifier/sqlcount.test.ts[2m > [22mSQL 条数上限[2m > [22mq3 单题选项计数恰 1 条 SQL
+ [32m✓[39m verifier/sqlcount.test.ts[2m > [22mSQL 条数上限[2m > [22mq4 交叉表 crosstab ≤ 3 条 SQL
+ [32m✓[39m verifier/sqlcount.test.ts[2m > [22mSQL 条数上限[2m > [22mq5 明细列表 ≤ 3 条 SQL
+ [32m✓[39m verifier/sqlcount.test.ts[2m > [22mSQL 条数上限[2m > [22mq6 导出 ≤ 2 条 SQL[33m 1410[2mms[22m[39m
+ [32m✓[39m verifier/sqlcount.test.ts[2m > [22mSQL 条数上限[2m > [22mq7 渠道筛选明细 ≤ 3 条 SQL
+ [32m✓[39m verifier/frontend.test.tsx[2m > [22mStatsPage 交互契约[2m > [22mf1 挂载恰好发起两类请求各一次（面板 + 明细首页）
+ [32m✓[39m verifier/frontend.test.tsx[2m > [22mStatsPage 交互契约[2m > [22mf2 明细为空时显示空态 sub-empty
+ [32m✓[39m verifier/frontend.test.tsx[2m > [22mStatsPage 交互契约[2m > [22mf3 筛选输入 300ms 防抖：连打三键只追加一次请求[33m 557[2mms[22m[39m
+ [32m✓[39m verifier/frontend.test.tsx[2m > [22mStatsPage 交互契约[2m > [22mf4 筛选变化立即中止在途明细请求（AbortController）
+ [32m✓[39m verifier/frontend.test.tsx[2m > [22mStatsPage 交互契约[2m > [22mf5 已加载 50 行时可视窗只渲染 10-18 行
+ [32m✓[39m verifier/frontend.test.tsx[2m > [22mStatsPage 交互契约[2m > [22mf6 翻页请求原样透传上页 nextCursor 游标，不自行拼页码
+
+[31m⎯⎯⎯⎯⎯⎯⎯[1m[7m Failed Tests 1 [27m[22m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/indexplan.test.ts[2m > [22m执行计划[2m > [22mi2 聚合语句用到列为 (survey_id, question_id, option_id) 前缀的索引
+[31m[1mAssertionError[22m: expected false to be true // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- true[39m
+[31m+ false[39m
+
+[36m [2m❯[22m verifier/indexplan.test.ts:[2m66:32[22m[39m
+    [90m 64| [39m      })
+    [90m 65| [39m    )[33m;[39m
+    [90m 66| [39m    [34mexpect[39m(good[33m.[39m[34msome[39m([33mBoolean[39m))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m   | [39m                               [31m^[39m
+    [90m 67| [39m  })[33m;[39m
+    [90m 68| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m5 passed[39m[22m[90m (6)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m31 passed[39m[22m[90m (32)[39m
+[2m   Start at [22m 05:02:15
+[2m   Duration [22m 28.89s[2m (transform 128ms, setup 0ms, collect 614ms, tests 12.27s, environment 1.83s, prepare 472ms)[22m
+
+exit=1
