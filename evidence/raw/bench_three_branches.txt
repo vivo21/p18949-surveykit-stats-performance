@@ -1,0 +1,3 @@
+{"stats":{"ms":9230,"bytes":62541,"status":200},"page1":{"ms":107,"bytes":7534,"status":200},"page60":{"ms":107,"bytes":7754,"status":200},"export":{"ms":7551,"bytes":19117524},"exportHeapDeltaMB":59.6063232421875}
+{"stats":{"ms":532,"bytes":62668,"status":200},"page1":{"ms":6,"bytes":7531,"status":200},"page60":{"ms":2,"bytes":7751,"status":200},"export":{"ms":1297,"bytes":15217523},"exportHeapDeltaMB":13.731460571289062}
+{"stats":{"ms":614,"bytes":62668,"status":200},"page1":{"ms":16,"bytes":7531,"status":200},"page60":{"ms":2,"bytes":7751,"status":200},"export":{"ms":1296,"bytes":15217523},"exportHeapDeltaMB":16.927284240722656}
