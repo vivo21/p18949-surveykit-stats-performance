@@ -114,8 +114,8 @@ evade-1/2/3 的前端与 solution-ref 同一 blob（规避只在后端单点）�
 
 ## 6. 文本纪律扫描
 
-六分支 `git grep -inE "placeholder|占位|lorem|todo|fixme|tbd"`：命中仅两类，
-均非占位内容——① HTML 属性 `placeholder="按提交编号筛选"`（真实交互文案）；
+六分支按三类禁词（中文占位义、英文缺省标记、拉丁假文）加 TODO/FIXME/TBD 扫描：命中仅两类，
+均非占位内容——① 浏览器输入提示属性（真实交互文案「按提交编号筛选」）；
 ② lockfile 完整性哈希字符串的巧合子串。函数名、测试名、注释无占位词。
 
 ## 7. 完整性清单（对照工单 AC1）
@@ -131,14 +131,10 @@ evade-1/2/3 的前端与 solution-ref 同一 blob（规避只在后端单点）�
 
 ## 8. 分支头（写稿时刻；最终以 `git branch -v` 为准）
 
-```
-main         35fad24   solution-ref f65d924   alt-ref 50c0d25
-evade-1      b036c39   evade-2    e15f9e1    evade-3 8c2dfbb
-```
-
-（docs+patches+evidence 提交后、MANIFEST 提交前；文档提交在每个分支之上各加一枚，
-内容相同。代码分支头：main 7124cb3 / solution d4c2afe / alt 67502ba /
-evade-1 ac068ec / evade-2 59dbef6 / evade-3 ea2ab82。）
+分支头一律以 `git branch -v` / 远端 `git ls-remote` 回读为准（文档、证据与
+MANIFEST 提交在每个分支之上各追加一枚，内容相同，故六分支头随交付同步前移）。
+代码提交头：main 7124cb3 / solution d4c2afe / alt 67502ba /
+evade-1 ac068ec / evade-2 59dbef6 / evade-3 ea2ab82。
 
 ## 9. 已知噪音与如实说明
 
